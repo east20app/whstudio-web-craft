@@ -8,8 +8,8 @@
 - [x] Verify automatic reveal, skip, keyboard, reduced motion, and mobile layout.
 
 # WH Studio AI completion
-- [ ] Refine the Portuguese builder workspace, mobile layout, project management and version history.
-- [ ] Harden preview, editing, export and server-validated public backend connections.
-- [ ] Add an auditable credit ledger, publication requests and interrupted-generation recovery.
-- [ ] Verify authentication, ownership, real AI generation and payment availability; document external blockers.
-- [ ] Resolve existing preview compilation errors and run focused tests.
+- [x] Refine the Portuguese builder workspace, mobile layout, project management and version history.
+- [x] Harden preview, editing, export and server-validated public backend connections.
+- [x] Add an auditable credit ledger, publication requests and interrupted-generation recovery.
+- [ ] (blocked: Gemini quota and Stripe needs paid workspace) Verify authentication, ownership, real AI generation and payment availability; document external blockers.
+- [x] Resolve existing preview compilation errors and run focused tests.
