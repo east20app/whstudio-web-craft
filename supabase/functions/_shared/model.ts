@@ -20,6 +20,7 @@ export async function generateProject(
   prompt: string,
   schema: Record<string, unknown>,
   request: typeof fetch = fetch,
+  fallback: ((i: string, p: string, s: Record<string, unknown>) => Promise<{ artifact: unknown; tokens: number; model: string }>) | null = null,
 ) {
   const gemini = config.provider === "gemini";
   const url = gemini
@@ -71,6 +72,10 @@ export async function generateProject(
   }
   // Provider errors can include credential fragments. Never forward raw bodies.
   if (!response) throw new Error("Não foi possível acessar o provedor de IA.");
+  if (gemini && (response.status === 429 || response.status === 503) && fallback) {
+    console.error("provider status", response.status, "using Lovable AI fallback");
+    return await fallback(instructions, prompt, schema);
+  }
   if (!response.ok) {
     console.error("provider status", response.status);
     throw new Error(
@@ -123,3 +128,4 @@ export async function generateProject(
   }
   return { artifact, tokens, model: `${config.provider}/${config.model}` };
 }
+

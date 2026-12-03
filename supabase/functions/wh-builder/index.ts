@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.105.1";
 import Stripe from "npm:stripe@18.5.0";
 import { validateArtifact } from "../_shared/artifact.ts";
 import { generateProject, modelConfig } from "../_shared/model.ts";
+import { lovableFallback } from "../_shared/lovable-fallback.ts";
 import { validPublicBackend } from "../_shared/backend.ts";
 import { CREDIT_PACKAGES, validPrompt } from "../_shared/builder-rules.ts";
 
@@ -281,6 +282,8 @@ Deno.serve(async (req: Request) => {
         previous: previousArtifact,
       }),
       schema,
+      fetch,
+      lovableFallback,
     );
     const artifact = validateArtifact(result.artifact);
     if (

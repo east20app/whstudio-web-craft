@@ -7,4 +7,4 @@
 - Keep builder mutations behind verified sessions and owner checks in wh-builder; browser RLS is defense in depth, not a replacement for server authorization.
 - Record wallet consumption, refunds and confirmed purchases in the same locked database transaction as the balance change so retries cannot charge or refund twice.
 - Share prompt, package and public-key validation between browser and server to avoid divergent credit rules or unsafe connections.
-- Execute generated projects only in the isolated preview and export environment templates without real credentials to protect the host application and downloaded source.
+- Execute generated projects only in the isolated preview and export environment templates without real credentials to protect the host application and downloaded source.- WH AI falls back to the Lovable AI Gateway (openai/gpt-6.1-sol) only when Gemini returns 429/503, so owner quota limits don't stop generation.

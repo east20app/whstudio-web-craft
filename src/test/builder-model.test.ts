@@ -118,4 +118,12 @@ describe("builder model providers", () => {
     expect(result.tokens).toBe(12);
     expect(result.model).toBe("openai/test-model");
   });
+  it("uses the Lovable fallback when Gemini quota is exhausted", async () => {
+    const fb = async () => ({ artifact: { ok: 1 }, tokens: 1, model: "lovable/x" });
+    const result = await generateProject(
+      { provider: "gemini", key: "k", model: "m" }, "", "", {},
+      async () => new Response("", { status: 429 }), fb,
+    );
+    expect(result.model).toBe("lovable/x");
+  }, 30000);
 });
