@@ -1,9 +1,10 @@
 import { defineConfig, type PluginOption } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
 import path from "path";
 
 export default defineConfig(async ({ mode }) => {
-  const plugins: PluginOption[] = [react()];
+  const plugins: PluginOption[] = [react(), mcpPlugin()];
   if (mode === "development") {
     try {
       const mod = (await import(/* @vite-ignore */ "lovable-tagger" as string)) as {

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "sdk_version": "3.6.2",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://pxsnaykubzertnyveaui.supabase.co/auth/v1",
+    "require_oauth_client_claim": true,
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "wh-studio-sites",
+      "version": "1.0.0",
+      "title": "WH Studio Sites"
+    },
+    "tools": [
+      {
+        "name": "list_ai_projects",
+        "title": "Listar projetos da WH AI",
+        "description": "Lista somente os projetos da WH Studio AI pertencentes à conta autorizada, com filtro opcional por tipo.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "description": "Filtra por site ou sistema; omita para listar todos.",
+              "type": "string",
+              "enum": [
+                "site",
+                "system"
+              ]
+            },
+            "limit": {
+              "description": "Quantidade máxima de projetos, entre 1 e 50; padrão 20.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_ai_project_versions",
+        "title": "Listar versões de um projeto da WH AI",
+        "description": "Lista versões, resumos e caminhos de arquivos de um projeto pertencente à conta autorizada.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "ID do projeto retornado por list_ai_projects."
+            },
+            "limit": {
+              "description": "Quantidade máxima de versões, entre 1 e 25; padrão 10.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          },
+          "required": [
+            "project_id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "read_ai_project_file",
+        "title": "Ler um arquivo de projeto da WH AI",
+        "description": "Lê um arquivo de uma versão específica de um projeto pertencente à conta autorizada.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "project_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "ID do projeto retornado por list_ai_projects."
+            },
+            "generation_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "ID da versão retornado por list_ai_project_versions."
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "Caminho exato do arquivo listado na versão."
+            }
+          },
+          "required": [
+            "project_id",
+            "generation_id",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

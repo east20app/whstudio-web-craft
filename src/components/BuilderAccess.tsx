@@ -4,24 +4,29 @@ import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
-export default function BuilderAccess({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function BuilderAccess({ open, onOpenChange, returnPath }: { open: boolean; onOpenChange: (open: boolean) => void; returnPath?: string }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const destination = oauthReturnPath(returnPath ?? "/ai");
+  const destinationUrl = new URL(destination, window.location.origin).href;
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
     setBusy(true); setNotice("");
     try {
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        const recoveryUrl = new URL("/reset-password", window.location.origin);
+        if (returnPath) recoveryUrl.searchParams.set("next", destination);
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: recoveryUrl.href });
         if (error) throw error;
         setNotice("Confira seu e-mail para redefinir a senha.");
       } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/ai` } });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: destinationUrl } });
         if (error) throw error;
         if (data.session) onOpenChange(false);
         else setNotice("Confira seu e-mail e confirme sua conta antes de entrar.");
@@ -37,7 +42,7 @@ export default function BuilderAccess({ open, onOpenChange }: { open: boolean; o
   async function google() {
     setBusy(true); setNotice("");
     try {
-      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/ai` });
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: destinationUrl });
       if (result.error) throw result.error;
       if (!result.redirected) onOpenChange(false);
     } catch { setNotice("Não foi possível entrar com o Google. Tente novamente."); }

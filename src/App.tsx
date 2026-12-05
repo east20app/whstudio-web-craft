@@ -26,6 +26,7 @@ const FeedbackPublicPage = lazy(() => import("./pages/FeedbackPublicPage"));
 const DashboardLayout = lazy(() => import("./dashboard/DashboardLayout"));
 const AIStudioPage = lazy(() => import("./pages/AIStudioPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const RequireAuth = lazy(() =>
   import("./dashboard/RequireAuth").then((m) => ({ default: m.RequireAuth }))
 );
@@ -75,6 +76,7 @@ const App = () => (
             <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               <Route path="/ai" element={<Suspense fallback={<PageLoader />}><AIStudioPage /></Suspense>} />
               <Route path="/ai/projetos/:id" element={<Suspense fallback={<PageLoader />}><AIStudioPage /></Suspense>} />
               <Route

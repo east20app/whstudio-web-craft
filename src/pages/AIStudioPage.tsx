@@ -1,7 +1,7 @@
 import BrandLogo from "@/components/BrandLogo";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowUp, ArrowUpRight, Check, ChevronDown, Code2, Coins, Database, Download, Globe2, History, Loader2, MessageSquare, Monitor, MoreHorizontal, Pencil, Plus, RefreshCw, Smartphone, Sparkles, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { whatsappLink } from "@/config/site";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const BuilderPreview = lazy(() => import("@/components/BuilderPreview"));
 const suggestions = [
@@ -28,8 +31,13 @@ type Transaction = { id: string; kind: string; delta: number; balance_after: num
 export default function AIStudioPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedReturn = searchParams.get("next");
+  const returnPath = requestedReturn ? oauthReturnPath(requestedReturn) : undefined;
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
   const [versions, setVersions] = useState<Generation[]>([]);
   const [selected, setSelected] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -62,6 +70,7 @@ export default function AIStudioPage() {
   const pending = busy || versions.some(v => v.status === "pending");
   const refresh = useCallback(async () => {
     if (!user) return;
+    setProjectsLoading(true);
     try {
       const [p, v, w] = await Promise.all([
         builderDb.from("builder_projects").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
@@ -73,6 +82,7 @@ export default function AIStudioPage() {
       setProjects(p.data || []); setVersions(v.data || []); setBalance(w.data?.balance || 0); setWalletAvailable(Boolean(w.data));
       if (id && !p.data?.some(project => project.id === id)) setNotice("Este projeto não está disponível para sua conta.");
     } catch { setNotice("Não foi possível carregar seus projetos e créditos. Tente atualizar."); }
+    finally { if (latestUser.current === user.id) setProjectsLoading(false); }
   }, [user, id]);
   const syncWallet = useCallback(async () => {
     if (!user) return;
@@ -89,12 +99,18 @@ export default function AIStudioPage() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       latestUser.current = session?.user.id || null;
       setUser(session?.user || null);
+      setAuthReady(true);
       if (session?.user) setLogin(false);
-      if (event === "SIGNED_OUT") { setProjects([]); setVersions([]); setBalance(0); setWalletAvailable(false); requestRef.current = null; }
+      if (event === "SIGNED_OUT") { setProjects([]); setVersions([]); setBalance(0); setWalletAvailable(false); setProjectsLoading(false); requestRef.current = null; }
     });
-    void supabase.auth.getUser().then(({ data }) => { latestUser.current = data.user?.id || null; setUser(data.user); });
+    void supabase.auth.getUser().then(({ data }) => { latestUser.current = data.user?.id || null; setUser(data.user); setAuthReady(true); });
     return () => data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!authReady || !requestedReturn) return;
+    if (!user) { setLogin(true); return; }
+    navigate(returnPath ?? "/", { replace: true });
+  }, [authReady, user, requestedReturn, returnPath, navigate]);
   useEffect(() => { void syncWallet(); }, [syncWallet]);
   useEffect(() => { setVersions([]); setSelected(""); setPreviewError(null); setTab("preview"); }, [id]);
   useEffect(() => {
@@ -116,6 +132,39 @@ export default function AIStudioPage() {
       if (error) setNotice("Não foi possível consultar as movimentações."); else setTransactions(data || []);
     });
   }, [creditsOpen, user, balance]);
+  useWebMCP({
+    name: "list_visible_ai_projects",
+    description: "Lista os projetos da WH AI atualmente disponíveis no seletor desta página.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("list_visible_ai_projects", () => {
+      if (!user) return "Entre na WH Studio AI para consultar seus projetos.";
+      if (projectsLoading) return "Carregando projetos…";
+      if (!projects.length) return "Nenhum projeto disponível nesta conta.";
+      return projects.map(project => `${project.id}: ${project.title} (${project.kind})`).join("\n");
+    }),
+  });
+  useWebMCP({
+    name: "open_ai_project",
+    description: "Abre nesta página um projeto que esteja disponível no seletor da conta conectada.",
+    inputSchema: {
+      type: "object",
+      properties: { project_id: { type: "string", description: "ID exato retornado por list_visible_ai_projects." } },
+      required: ["project_id"],
+      additionalProperties: false,
+    },
+    annotations: { untrustedContentHint: true },
+    execute: ({ project_id }: { project_id: string }) => runWebMCPTool("open_ai_project", () => {
+      if (!user) throw new Error("Entre na WH Studio AI antes de abrir um projeto.");
+      if (projectsLoading) throw new Error("Os projetos ainda estão carregando; tente novamente.");
+      if (typeof project_id !== "string" || !project_id) throw new Error("Informe o ID do projeto.");
+      const project = projects.find(item => item.id === project_id);
+      if (!project) throw new Error("Este projeto não está disponível no seletor atual.");
+      navigate(`/ai/projetos/${project.id}`);
+      setConversationOpen(false);
+      return `Projeto "${project.title}" aberto.`;
+    }),
+  });
   function chooseSuggestion(suggestion: typeof suggestions[number]) {
     setPrompt(suggestion.prompt); setKind(suggestion.kind); setConversationOpen(false);
     requestAnimationFrame(() => document.getElementById("builder-prompt")?.focus());
@@ -262,7 +311,7 @@ export default function AIStudioPage() {
         </div>}
       </main>
     </div>
-    <BuilderAccess open={login} onOpenChange={setLogin}/>
+    <BuilderAccess open={login} onOpenChange={setLogin} returnPath={returnPath}/>
     <Dialog open={conversationOpen} onOpenChange={setConversationOpen}><DialogContent closeLabel="Fechar conversa" className="builder-theme flex h-[90dvh] w-[calc(100%-24px)] max-w-sm flex-col gap-0 p-0"><DialogTitle className="px-4 pt-5 text-base">Conversa e projetos</DialogTitle><DialogDescription className="sr-only">Histórico e solicitações do projeto</DialogDescription><div className="min-h-0 flex-1">{sidebar()}</div></DialogContent></Dialog>
     <Dialog open={creditsOpen} onOpenChange={setCreditsOpen}><DialogContent closeLabel="Fechar créditos" className="builder-theme max-h-[90dvh] w-[calc(100%-24px)] max-w-xl overflow-auto"><DialogTitle>Seus créditos</DialogTitle><DialogDescription>{user && walletAvailable ? `${balance} créditos disponíveis` : "Entre para consultar seu saldo."} · Cada geração utiliza 1 crédito.</DialogDescription>
       {!paymentsAvailable && <p className="border-l-2 border-warning pl-3 text-xs leading-relaxed text-muted-foreground">A compra via Stripe está indisponível enquanto a WH Studio conclui a ativação do pagamento. Nenhuma cobrança será feita aqui.</p>}

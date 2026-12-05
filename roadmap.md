@@ -13,3 +13,8 @@
 - [x] Add an auditable credit ledger, publication requests and interrupted-generation recovery.
 - [ ] (blocked: Gemini quota and Stripe needs paid workspace) Verify authentication, ownership, real AI generation and payment availability; document external blockers.
 - [x] Resolve existing preview compilation errors and run focused tests.
+
+# Agent integrations (MCP)
+- [ ] Add OAuth consent and preserve its return path through login, signup, Google and password recovery.
+- [ ] Expose read-only caller-scoped WH AI project tools and browser page tools.
+- [ ] Extract the MCP manifest, verify focused tests and runtime registration, and prepare republishing.
