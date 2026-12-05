@@ -15,6 +15,6 @@
 - [x] Resolve existing preview compilation errors and run focused tests.
 
 # Agent integrations (MCP)
-- [ ] Add OAuth consent and preserve its return path through login, signup, Google and password recovery.
-- [ ] Expose read-only caller-scoped WH AI project tools and browser page tools.
-- [ ] Extract the MCP manifest, verify focused tests and runtime registration, and prepare republishing.
+- [x] Add OAuth consent and preserve its return path through login, signup, Google and password recovery.
+- [x] Expose read-only caller-scoped WH AI project tools and browser page tools.
+- [x] Extract the MCP manifest, run focused tests, check runtime capability and prepare republishing.
